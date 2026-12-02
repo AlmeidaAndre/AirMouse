@@ -10,8 +10,8 @@ Pairs as a normal Bluetooth mouse ("AirMouse"), no passkey.
 |----------|----------|
 | VCC      | 3V3      |
 | GND      | GND      |
-| SDA      | GPIO 6   |
-| SCL      | GPIO 7   |
+| SDA      | GPIO 4   |
+| SCL      | GPIO 5   |
 
 No buttons needed.
 

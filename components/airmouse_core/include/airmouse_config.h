@@ -1,8 +1,8 @@
 #pragma once
 
 /* ---------------- Pins ---------------- */
-#define PIN_I2C_SDA     6
-#define PIN_I2C_SCL     7
+#define PIN_I2C_SDA     4
+#define PIN_I2C_SCL     5
 
 /* ---------------- Timing ---------------- */
 #define SAMPLE_HZ       500     /* sensor read rate (must match MPU-6050 config) */
@@ -37,13 +37,13 @@
 
 /* ---------------- Axis mapping ----------------
  * Gyro axis index: 0 = X, 1 = Y, 2 = Z.
- * Default: chip flat, its Y axis pointing forward (away from you).
+ * Default: chip flat, its -Y axis pointing forward (the pointer head is on -Y).
  * If the cursor moves on the wrong axis, swap the indices;
  * if it moves the wrong way, flip the sign. */
 #define YAW_AXIS    2
 #define PITCH_AXIS  0
 #define X_SIGN      (-1.0f)
-#define Y_SIGN      (-1.0f)
+#define Y_SIGN      (1.0f)
 
 /* ---------------- BLE ---------------- */
 #define DEVICE_NAME     "AirMouse"

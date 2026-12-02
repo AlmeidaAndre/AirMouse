@@ -47,7 +47,7 @@ Super Mini GND ──> TP4056 IN-, TP4056 OUT-
 LiPo + / -     ──> TP4056 B+ / B-
 
 Super Mini 3V3 -> GY-521 VCC       GND   -> GY-521 GND
-Super Mini GPIO6 -> SDA            GPIO7 -> SCL
+Super Mini GPIO4 -> SDA            GPIO5 -> SCL
 ```
 
 - **USB plugged in:** USB 5V powers the board and charges the battery through
@@ -65,7 +65,7 @@ than you want through the Super Mini's USB trace. Replace the module's
 R_PROG resistor (usually marked `122`, 1.2 kΩ) with **10 kΩ (~130 mA)**.
 6.8 kΩ (~180 mA) is also fine.
 
-The firmware pins are unchanged (SDA 6 / SCL 7).
+Firmware pins: SDA = GPIO 4, SCL = GPIO 5 (set in `airmouse_config.h`).
 
 ## Layout (top view, USB facing you)
 
