@@ -3,7 +3,10 @@
  *
  * The gyroscope's yaw/pitch rates drive the cursor directly (relative motion,
  * no integration), so drift stays small. Clicks come from accelerometer taps:
- * 2 taps = left click, 3 taps = right click. BLE HID plumbing comes from the
+ * 2 taps = left click, 3 taps = right click.
+ * Table mode: slide the device like a mouse (accelerometer). With
+ * AIR_MODE_ENABLE, lifting it switches to gyro pointing; without (default),
+ * lifting freezes the cursor like an optical mouse. BLE HID plumbing comes from the
  * ESP-IDF esp_hid_device example (esp_hid_gap.c).
  */
 #include <math.h>
@@ -27,6 +30,7 @@
 #include "mpu6050.h"
 #include "tap.h"
 #include "motion.h"
+#include "surface.h"
 
 static const char *TAG = "airmouse";
 
@@ -165,8 +169,12 @@ static void mouse_task(void *arg)
     uint32_t freeze_until = 0;
     uint8_t click_release_pending = 0;
     int sample_n = 0;
+    static surface_t surf;
+    input_mode_t mode = INPUT_MODE_AIR;
+    uint32_t debug_n = 0;
 
     tap_init(SAMPLE_HZ);
+    surface_init(&surf, SAMPLE_HZ, AIR_MODE_ENABLE);
 
     TickType_t wake = xTaskGetTickCount();
     const TickType_t period = pdMS_TO_TICKS(1000 / SAMPLE_HZ);
@@ -187,8 +195,45 @@ static void mouse_task(void *arg)
         }
         gmag = sqrtf(gmag);
 
+        /* ---- air / table mode ---- */
+        float table_px[2];
+        input_mode_t new_mode = surface_update(&surf, a, g, table_px);
+        if (new_mode != mode) {
+            const char *air_name = AIR_MODE_ENABLE ? "air mode" : "lifted - cursor frozen";
+            if (new_mode == INPUT_MODE_AIR && surf.exit_reason) {
+                ESP_LOGI(TAG, "%s (%s %.1f)", air_name, surf.exit_reason, surf.exit_value);
+            } else {
+                ESP_LOGI(TAG, "%s", new_mode == INPUT_MODE_TABLE ? "table mode" : air_name);
+            }
+            mode = new_mode;
+            accx = accy = 0;
+            fx = fy = 0;
+            tap_init(SAMPLE_HZ);  /* tap input changes with the mode */
+        }
+#if TABLE_DEBUG
+        if (++debug_n % (SAMPLE_HZ / 5) == 0) {
+            ESP_LOGI("table", "%s hf=%.3f vmax=%.3f %.3f m/s gmax=%.1f %.1f %.1f tilt=%+.1f %+.1f",
+                     mode == INPUT_MODE_TABLE ? "TABLE" : "air", surf.e_lp,
+                     surf.vmax_win[0], surf.vmax_win[1],
+                     surf.gmax_win[0], surf.gmax_win[1], surf.gmax_win[2],
+                     surf.tilt_deg[0], surf.tilt_deg[1]);
+            surf.gmax_win[0] = surf.gmax_win[1] = surf.gmax_win[2] = 0;
+            surf.vmax_win[0] = surf.vmax_win[1] = 0;
+        }
+#else
+        (void)debug_n;
+#endif
+
         /* ---- tap gestures ---- */
-        tap_result_t tap = tap_update(a, gmag, t);
+        /* On the table, sliding jolts the device sideways; a finger tap on top
+         * pushes it down. So in table mode only the up axis counts for taps. */
+        float a_tap[3] = { a[0], a[1], a[2] };
+        if (mode == INPUT_MODE_TABLE) {
+            for (int k = 0; k < 3; k++) {
+                if (k != YAW_AXIS) a_tap[k] = surf.g_ref[k];
+            }
+        }
+        tap_result_t tap = tap_update(a_tap, gmag, t);
         bool freeze = tap.busy || tap.spike || (int32_t)(t - freeze_until) < 0;
         if (tap.spike) {
             freeze_until = t + TAP_REFRACTORY_MS;
@@ -196,6 +241,7 @@ static void mouse_task(void *arg)
             accx = accy = 0;
             memset(delay_dx, 0, sizeof(delay_dx));
             memset(delay_dy, 0, sizeof(delay_dy));
+            surface_reset_motion(&surf);
         }
 
         if (still && !freeze && BIAS_TRACK_ALPHA > 0) {
@@ -207,6 +253,11 @@ static void mouse_task(void *arg)
         fy += smooth_a * (Y_SIGN * g[PITCH_AXIS] - fy);
         if (freeze) {
             accx = accy = 0;
+        } else if (mode == INPUT_MODE_TABLE) {
+            accx += table_px[0];
+            accy += table_px[1];
+        } else if (!AIR_MODE_ENABLE) {
+            accx = accy = 0;  /* lifted: like an optical mouse, don't move */
         } else {
             accx += motion_shape(fx) * dt;
             accy += motion_shape(fy) * dt;
@@ -264,6 +315,11 @@ void app_main(void)
         ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
+
+    /* NimBLE logs 3 INFO lines per mouse report ("GATT procedure initiated:
+     * notify", ...). Keep only its warnings/errors; our own logs report
+     * advertising/connect state. */
+    esp_log_level_set("NimBLE", ESP_LOG_WARN);
 
     ESP_ERROR_CHECK(mpu6050_init(PIN_I2C_SDA, PIN_I2C_SCL));
     calibrate_gyro();

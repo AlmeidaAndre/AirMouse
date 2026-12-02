@@ -1,7 +1,8 @@
 # AirMouse
 
 BLE air mouse: ESP32-C3 + MPU-6050, ESP-IDF v6.1 (NimBLE).
-Gyro yaw/pitch rate -> cursor X/Y. Accelerometer taps -> clicks (2 taps = left, 3 taps = right).
+Slide it on the table like a mouse (accelerometer, experimental), or point it in the air
+(gyro yaw/pitch). Accelerometer taps -> clicks (2 taps = left, 3 taps = right).
 Pairs as a normal Bluetooth mouse ("AirMouse"), no passkey.
 
 ## Wiring
@@ -25,6 +26,14 @@ idf.py build flash monitor
 ```
 
 Keep the device still for ~2 s after power-on (gyro calibration).
+
+## Modes
+
+- **Table mode (default):** slide the device on a flat surface. Velocity comes from
+  integrating the accelerometer and is reset whenever the device rests, so slow, gentle
+  slides are weaker than with an optical sensor. Lifting it freezes the cursor.
+- **Air mode:** set `AIR_MODE_ENABLE 1`. Lifting the device then switches to gyro pointing.
+- `TABLE_DEBUG 1` logs mode, vibration level, peak speed and tilt 5× per second for tuning.
 
 ## Tuning
 

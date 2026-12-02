@@ -35,6 +35,47 @@
  * a tap causes can be cancelled before it is sent. */
 #define MOTION_DELAY_REPORTS 3
 
+/* ---------------- Table (slide) mode - EXPERIMENTAL ----------------
+ * Put the device down flat and keep it still for TABLE_ENTER_MS: it switches
+ * to table mode, where SLIDING it moves the cursor (accelerometer integrated
+ * into velocity, reset to zero whenever the device is still). Lifting or
+ * tilting it switches back to air (gyro) mode.
+ * Set TABLE_DEBUG 1 to log mode / noise / velocity while tuning. */
+#define TABLE_MODE_ENABLE       1
+/* AIR_MODE_ENABLE 0: table only. Lifting/tilting freezes the cursor (like
+ * lifting an optical mouse); putting it down resumes within TABLE_RESUME_MS,
+ * even with your hand on it. 1: lifting switches to gyro air pointing. */
+#define AIR_MODE_ENABLE         0
+#define TABLE_RESUME_MS         150
+#define TABLE_DEBUG             1
+#define TABLE_PX_PER_MM         6.0f   /* cursor px per mm slid (~150 DPI) */
+
+/* Screen mapping in table mode (sensor axes in the table plane).
+ * Pointer head on -Y: sliding forward = -Y (cursor up), right = -X. */
+#define TABLE_X_AXIS            0
+#define TABLE_Y_AXIS            1
+#define TABLE_X_SIGN            (-1.0f)
+#define TABLE_Y_SIGN            (1.0f)
+
+#define TABLE_MAX_TILT_DEG      15.0f  /* "flat" = up axis within this of vertical */
+#define TABLE_ENTER_MS          500    /* air mode on: flat + untouched this long -> table mode */
+#define TABLE_ENTER_GYRO_DPS    1.0f   /* air mode on: stiller than any hand can hold */
+#define TABLE_EXIT_TILT_DEG     8.0f   /* tilted this far (gyro-integrated) = "lifted"; sliding only wobbles <1 deg */
+#define TABLE_EXIT_YAW_DPS      90.0f  /* fast twist also leaves table mode */
+
+#define TABLE_ACC_LP_HZ         30.0f  /* accel smoothing before integration */
+#define TABLE_ACC_DEADBAND_G    0.008f /* ignore smaller accelerations (noise) */
+#define TABLE_HF_G              0.008f /* vibration level above which we're "moving" (measured: rest 0.002-0.005, sliding 0.01-0.05) */
+#define TABLE_GREF_TRACK_S      1.0f   /* re-learn gravity with this time constant while accelerations are small ... */
+#define TABLE_GREF_TRACK_MAX_G  0.03f  /* ... i.e. below this (the device may settle at a new angle after a slide) */
+#define TABLE_ZUPT_ACC_G        0.012f /* "still" if accel is steady within this ... */
+#define TABLE_ZUPT_GYRO_DPS     20.0f  /* ... and rotation below this (a hand resting on it wobbles ~10) ... */
+#define TABLE_ZUPT_MS           50     /* ... for this long -> velocity = 0 */
+#define TABLE_COAST_S           0.3f   /* with no acceleration, speed fades with this time constant (kills runaway) */
+#define TABLE_MAX_SPEED         1.5f   /* m/s clamp */
+#define TABLE_REV_FRAC          0.3f   /* hide end-of-slide backward bounce below this fraction of the peak speed */
+#define TABLE_REV_HOLD_S        0.4f   /* after stopping, how long the slide's direction is remembered */
+
 /* ---------------- Axis mapping ----------------
  * Gyro axis index: 0 = X, 1 = Y, 2 = Z.
  * Default: chip flat, its -Y axis pointing forward (the pointer head is on -Y).

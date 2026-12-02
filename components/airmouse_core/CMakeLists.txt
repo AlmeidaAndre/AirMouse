@@ -1,6 +1,6 @@
 # Hardware-independent logic (no FreeRTOS, BLE or drivers) so it can be
 # unit-tested on the host: see ../../host_test
-idf_component_register(SRCS "tap.c" "motion.c"
+idf_component_register(SRCS "tap.c" "motion.c" "surface.c"
                        INCLUDE_DIRS "include"
                        PRIV_REQUIRES log)
 
