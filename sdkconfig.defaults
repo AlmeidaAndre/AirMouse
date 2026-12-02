@@ -1,0 +1,14 @@
+CONFIG_IDF_TARGET="esp32c3"
+
+# Bluetooth: NimBLE host with the HID-over-GATT service
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_HID_SERVICE=y
+# Remember bonded hosts across reboots
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+
+# 1 kHz tick so the 100 Hz mouse loop is timed accurately
+CONFIG_FREERTOS_HZ=1000
+
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
