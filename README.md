@@ -57,3 +57,8 @@ idf.py --preview set-target linux   # first time only
 idf.py build
 ./build/airmouse_host_test.elf      # exit code = number of failures
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE). `main/esp_hid_gap.c/.h` come from Espressif's
+ESP-IDF examples and are Unlicense / CC0.
